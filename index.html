@@ -3,30 +3,189 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Katalog & Order PO</title>
+  <title>Katalog & Pre-Order</title>
   <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-ink: #ffffff;
+      --danger-bg: #fee2e2;
+      --danger-ink: #991b1b;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+    }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: #f8fafc; color: #0f172a; }
-    .container { max-width: 480px; margin: 0 auto; }
-    h1 { font-size: 20px; margin: 0 0 12px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .item-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .price { font-weight: 700; color: #0f766e; }
-    button { background: #0f766e; color: #fff; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    input, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 6px; margin-bottom: 12px; font-size: 14px; }
-    .msg { padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 14px; display: none; }
-    .ok { background: #dcfce7; color: #166534; display: block; }
-    .err { background: #fee2e2; color: #991b1b; display: block; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 16px; }
+    .hero {
+      background: linear-gradient(135deg, var(--primary), #115e59);
+      color: var(--primary-ink);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .hero h1 { margin: 0 0 4px; font-size: 22px; }
+    .hero p { margin: 0; font-size: 13px; opacity: .92; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .search {
+      flex: 1 1 200px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      font-size: 14px;
+    }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .thumb {
+      width: 100%;
+      height: 132px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #e6f4f1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 20px;
+    }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .title { font-weight: 700; font-size: 15px; }
+    .desc { font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .price { font-weight: 800; color: var(--primary); font-size: 15px; }
+    .stock-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .stock-ok { background: var(--ok-bg); color: var(--ok-ink); }
+    .stock-out { background: var(--danger-bg); color: var(--danger-ink); }
+    .qty-ctrl { display: flex; align-items: center; gap: 8px; }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--primary);
+      color: var(--primary-ink);
+    }
+    .btn.secondary { background: #e2e8f0; color: var(--text); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .sticky-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      z-index: 20;
+    }
+    .sticky-inner { max-width: 680px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.45);
+      display: none; align-items: flex-end; justify-content: center; z-index: 40;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto;
+      background: var(--surface); border-radius: 20px 20px 0 0; padding: 18px;
+    }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; }
+    input, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; margin-top: 5px; font-size: 14px;
+    }
+    .notice { margin-top: 12px; padding: 12px; border-radius: 12px; font-size: 13px; display: none; }
+    .notice.ok { display: block; background: var(--ok-bg); color: var(--ok-ink); }
+    .notice.err { display: block; background: var(--danger-bg); color: var(--danger-ink); }
+    .status-box { margin-top: 14px; }
+    .status-inline { display: flex; gap: 8px; margin-top: 6px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Daftar Paket PO</h1>
-    <div id="catalog" class="card">Memuat katalog...</div>
+  <div class="wrap">
+    <section class="hero">
+      <div class="badge" id="presetBadge">Pre-Order</div>
+      <h1 id="catalogTitle">Daftar Paket PO</h1>
+      <p id="catalogSubtitle">Pilih paket favoritmu, lalu kirim pesanan dalam hitungan detik.</p>
+    </section>
 
-    <div class="card">
-      <h2 style="font-size:16px; margin-top:0;">Form Pemesanan</h2>
+    <div class="toolbar">
+      <input id="searchInput" class="search" placeholder="Cari paket atau deskripsi..." />
+      <button class="btn secondary" id="openTrackBtn" type="button">Cek Status</button>
+    </div>
+
+    <div class="chips" id="categoryChips"></div>
+    <div class="grid" id="catalogGrid">
+      <div class="card"><div class="desc">Memuat katalog...</div></div>
+    </div>
+
+    <section class="card status-box" id="trackSection" style="display:none;">
+      <div class="row-between">
+        <div class="title">Cek Status Pesanan</div>
+        <button class="btn secondary" id="closeTrackBtn" type="button">Tutup</button>
+      </div>
+      <div class="status-inline">
+        <input id="trackOrderId" placeholder="Contoh: PO-389284" style="margin:0;" />
+        <button class="btn" id="trackSubmitBtn" type="button">Cek</button>
+      </div>
+      <div class="notice" id="trackResult"></div>
+    </section>
+  </div>
+
+  <div class="sticky-bar">
+    <div class="sticky-inner">
+      <div>
+        <div style="font-size:12px; color:var(--muted);" id="barCount">0 item dipilih</div>
+        <div style="font-weight:800; font-size:16px;" id="barTotal">Rp0</div>
+      </div>
+      <button class="btn" id="openCheckoutBtn" type="button" disabled>Lanjut Pesan</button>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="checkoutBackdrop">
+    <div class="drawer">
+      <div class="row-between">
+        <div class="title">Ringkasan & Form Pemesanan</div>
+        <button class="btn secondary" id="closeCheckoutBtn" type="button">Tutup</button>
+      </div>
+
+      <div id="cartItems" style="margin-top:10px;"></div>
+
       <form id="orderForm">
         <label>Nama Lengkap</label>
         <input id="customerName" required placeholder="Contoh: Budi Santoso" />
@@ -34,109 +193,278 @@
         <label>No. WhatsApp</label>
         <input id="customerPhone" required placeholder="0812..." />
 
-        <label>Catatan / Jadwal Ambil</label>
-        <textarea id="slotOrSchedule" rows="2" placeholder="Contoh: Ambil hari Sabtu"></textarea>
+        <label id="slotLabel">Catatan / Jadwal Ambil</label>
+        <textarea id="slotOrSchedule" rows="2" placeholder="Contoh: Ambil Sabtu siang"></textarea>
 
-        <div id="cartSummary" style="font-size:14px; margin-bottom:12px; color:#334155;">
-          Belum ada item dipilih.
+        <div class="row-between" style="margin-top:14px;">
+          <span style="font-weight:700;">Total Bayar</span>
+          <span class="price" id="drawerTotal">Rp0</span>
         </div>
 
-        <button id="submitBtn" type="submit" style="width:100%;">Kirim Pesanan</button>
+        <button class="btn" id="submitOrderBtn" type="submit" style="width:100%; margin-top:12px;">
+          Kirim Pesanan
+        </button>
       </form>
-      <div id="statusMsg" class="msg"></div>
+
+      <div class="notice" id="orderNotice"></div>
+      <div id="waActionWrap" style="display:none; margin-top:10px;">
+        <a id="waShareLink" target="_blank" rel="noopener" class="btn" style="display:block; text-align:center; text-decoration:none;">
+          Kirim Struk ke WhatsApp Admin
+        </a>
+      </div>
     </div>
   </div>
 
   <script>
-    let selectedItem = null;
+    const state = {
+      preset: {
+        presetId: "preorder",
+        meta: { name: "Pre-Order & Hampers", idPrefix: "PO" },
+        labels: {
+          catalogTitle: "Daftar Paket PO",
+          slotLabel: "Catatan / Jadwal Ambil",
+          primaryCta: "Kirim Pesanan"
+        }
+      },
+      items: [],
+      category: "Semua",
+      search: "",
+      cart: new Map(),
+      adminWa: "" // opsional: isi "62812xxxx" jika ingin tombol WA langsung ke nomor admin
+    };
+
+    const fmtRp = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+
+    async function loadPreset() {
+      try {
+        const res = await fetch("/config/presets/preorder.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const cfg = await res.json();
+        state.preset = { ...state.preset, ...cfg };
+        document.getElementById("presetBadge").textContent = state.preset.meta?.name || "Pre-Order";
+        document.getElementById("catalogTitle").textContent = state.preset.labels?.catalogTitle || "Daftar Paket";
+        document.getElementById("slotLabel").textContent = state.preset.labels?.slotLabel || "Catatan";
+        document.getElementById("submitOrderBtn").textContent = state.preset.labels?.primaryCta || "Kirim Pesanan";
+      } catch {}
+    }
 
     async function callProxy(action, payload = {}, idempotencyKey = "") {
       const res = await fetch("/api/proxy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, presetId: "preorder", idempotencyKey, payload })
+        body: JSON.stringify({
+          action,
+          presetId: state.preset.presetId || "preorder",
+          idempotencyKey,
+          payload
+        })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Terjadi kendala saat memproses permintaan");
+        throw new Error(data.error || "Permintaan belum berhasil diproses");
       }
       return data;
     }
 
-    async function loadCatalog() {
-      const box = document.getElementById("catalog");
-      try {
-        const data = await callProxy("getCatalog");
-        if (!data.items || data.items.length === 0) {
-          box.textContent = "Katalog masih kosong.";
-          return;
-        }
-        box.innerHTML = "";
-        data.items.forEach(item => {
-          const div = document.createElement("div");
-          div.className = "item-row";
-          div.style.padding = "8px 0";
-          div.style.borderBottom = "1px solid #f1f5f9";
-          div.innerHTML = `
-            <div>
-              <div style="font-weight:600;">${item.name}</div>
-              <div style="font-size:13px; color:#64748b;">${item.description || ""}</div>
-              <div class="price">Rp${Number(item.price).toLocaleString("id-ID")}</div>
-            </div>
-            <button type="button">Pilih</button>
-          `;
-          div.querySelector("button").onclick = () => {
-            selectedItem = item;
-            document.getElementById("cartSummary").textContent =
-              `Dipilih: ${item.name} (Rp${Number(item.price).toLocaleString("id-ID")})`;
-          };
-          box.appendChild(div);
-        });
-      } catch (e) {
-        box.textContent = "Gagal memuat katalog. Coba muat ulang halaman.";
-      }
+    function renderChips() {
+      const cats = ["Semua", ...new Set(state.items.map(i => i.category || "Umum"))];
+      const wrap = document.getElementById("categoryChips");
+      wrap.innerHTML = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip" + (state.category === cat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => { state.category = cat; renderChips(); renderCatalog(); };
+        wrap.appendChild(btn);
+      });
     }
 
-    document.getElementById("orderForm").onsubmit = async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById("statusMsg");
-      const btn = document.getElementById("submitBtn");
-      msg.className = "msg";
+    function renderCatalog() {
+      const grid = document.getElementById("catalogGrid");
+      const q = state.search.toLowerCase();
+      const filtered = state.items.filter(item => {
+        const matchCat = state.category === "Semua" || (item.category || "Umum") === state.category;
+        const matchQ = !q || `${item.name} ${item.description}`.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
 
-      if (!selectedItem) {
-        msg.className = "msg err";
-        msg.textContent = "Pilih 1 paket terlebih dahulu.";
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="card"><div class="desc">Tidak ada paket yang cocok.</div></div>`;
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = "Mengirim...";
+      grid.innerHTML = "";
+      filtered.forEach(item => {
+        const qty = state.cart.get(item.id)?.qty || 0;
+        const available = item.available !== false;
+        const card = document.createElement("div");
+        card.className = "card";
 
-      const idempotencyKey = "key-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        const mediaHtml = item.imageUrl
+          ? `<img class="thumb" src="${item.imageUrl}" alt="${item.name}" loading="lazy" />`
+          : `<div class="thumb">${item.name.slice(0, 2).toUpperCase()}</div>`;
+
+        card.innerHTML = `
+          ${mediaHtml}
+          <div class="row-between">
+            <div class="title">${item.name}</div>
+            <span class="stock-pill ${available ? "stock-ok" : "stock-out"}">${available ? "Tersedia" : "Habis"}</span>
+          </div>
+          <div class="desc">${item.description || ""}</div>
+          <div class="row-between">
+            <div class="price">${fmtRp(item.price)}</div>
+            <div class="qty-ctrl">
+              ${qty > 0 ? `<button class="btn secondary" data-act="dec" type="button">-</button><span>${qty}</span>` : ""}
+              <button class="btn" data-act="inc" type="button" ${!available ? "disabled" : ""}>${qty > 0 ? "+" : "Pilih"}</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('[data-act="inc"]')?.addEventListener("click", () => {
+          state.cart.set(item.id, { item, qty: qty + 1 });
+          updateCartUI();
+          renderCatalog();
+        });
+        card.querySelector('[data-act="dec"]')?.addEventListener("click", () => {
+          if (qty <= 1) state.cart.delete(item.id);
+          else state.cart.set(item.id, { item, qty: qty - 1 });
+          updateCartUI();
+          renderCatalog();
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function getCartTotals() {
+      let count = 0, total = 0;
+      const lines = [];
+      state.cart.forEach(({ item, qty }) => {
+        count += qty;
+        total += Number(item.price || 0) * qty;
+        lines.push(`${item.name} (${qty}x)`);
+      });
+      return { count, total, summary: lines.join(", ") };
+    }
+
+    function updateCartUI() {
+      const { count, total } = getCartTotals();
+      document.getElementById("barCount").textContent = `${count} item dipilih`;
+      document.getElementById("barTotal").textContent = fmtRp(total);
+      document.getElementById("drawerTotal").textContent = fmtRp(total);
+      document.getElementById("openCheckoutBtn").disabled = count === 0;
+
+      const list = document.getElementById("cartItems");
+      if (!count) {
+        list.innerHTML = `<div class="desc">Keranjang masih kosong.</div>`;
+        return;
+      }
+      list.innerHTML = "";
+      state.cart.forEach(({ item, qty }) => {
+        const row = document.createElement("div");
+        row.className = "row-between";
+        row.style.padding = "6px 0";
+        row.innerHTML = `<span>${item.name} <b>(${qty}x)</b></span><span>${fmtRp(item.price * qty)}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value.trim();
+      renderCatalog();
+    });
+
+    document.getElementById("openCheckoutBtn").onclick = () => {
+      document.getElementById("checkoutBackdrop").classList.add("open");
+    };
+    document.getElementById("closeCheckoutBtn").onclick = () => {
+      document.getElementById("checkoutBackdrop").classList.remove("open");
+    };
+
+    document.getElementById("openTrackBtn").onclick = () => {
+      document.getElementById("trackSection").style.display = "block";
+    };
+    document.getElementById("closeTrackBtn").onclick = () => {
+      document.getElementById("trackSection").style.display = "none";
+    };
+
+    document.getElementById("trackSubmitBtn").onclick = async () => {
+      const orderId = document.getElementById("trackOrderId").value.trim();
+      const box = document.getElementById("trackResult");
+      if (!orderId) return;
       try {
-        const result = await callProxy("createOrder", {
-          customerName: document.getElementById("customerName").value.trim(),
-          customerPhone: document.getElementById("customerPhone").value.trim(),
-          slotOrSchedule: document.getElementById("slotOrSchedule").value.trim(),
-          itemsSummary: `${selectedItem.name} (1x)`,
-          totalAmount: selectedItem.price
-        }, idempotencyKey);
-
-        msg.className = "msg ok";
-        msg.textContent = `Pesanan berhasil dikirim! ID: ${result.orderId}`;
-        e.target.reset();
-        selectedItem = null;
-        document.getElementById("cartSummary").textContent = "Belum ada item dipilih.";
+        const res = await callProxy("getOrderStatus", { orderId });
+        box.className = "notice ok";
+        box.textContent = `Order ${res.orderId}: ${res.status}`;
       } catch (err) {
-        msg.className = "msg err";
-        msg.textContent = err.message;
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Kirim Pesanan";
+        box.className = "notice err";
+        box.textContent = err.message;
       }
     };
 
-    loadCatalog();
+    document.getElementById("orderForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const { count, total, summary } = getCartTotals();
+      const notice = document.getElementById("orderNotice");
+      const waWrap = document.getElementById("waActionWrap");
+      const btn = document.getElementById("submitOrderBtn");
+
+      if (!count) return;
+      btn.disabled = true;
+      notice.className = "notice";
+      waWrap.style.display = "none";
+
+      const customerName = document.getElementById("customerName").value.trim();
+      const customerPhone = document.getElementById("customerPhone").value.trim();
+      const slotOrSchedule = document.getElementById("slotOrSchedule").value.trim();
+      const idemKey = "ord-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+
+      try {
+        const res = await callProxy("createOrder", {
+          customerName,
+          customerPhone,
+          slotOrSchedule,
+          itemsSummary: summary,
+          totalAmount: total,
+          idPrefix: state.preset.meta?.idPrefix || "PO"
+        }, idemKey);
+
+        notice.className = "notice ok";
+        notice.textContent = `Pesanan tercatat! Kode: ${res.orderId} (${res.status})`;
+
+        const text = encodeURIComponent(
+          `Halo admin, saya ingin konfirmasi pesanan:\nKode: ${res.orderId}\nNama: ${customerName}\nItem: ${summary}\nTotal: ${fmtRp(total)}\nCatatan: ${slotOrSchedule || "-"}`
+        );
+        document.getElementById("waShareLink").href = state.adminWa
+          ? `https://wa.me/${state.adminWa}?text=${text}`
+          : `https://wa.me/?text=${text}`;
+        waWrap.style.display = "block";
+
+        state.cart.clear();
+        updateCartUI();
+        renderCatalog();
+        e.target.reset();
+      } catch (err) {
+        notice.className = "notice err";
+        notice.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    (async () => {
+      await loadPreset();
+      updateCartUI();
+      try {
+        const data = await callProxy("getCatalog");
+        state.items = Array.isArray(data.items) ? data.items : [];
+        renderChips();
+        renderCatalog();
+      } catch {
+        document.getElementById("catalogGrid").innerHTML =
+          `<div class="card"><div class="desc">Katalog belum dapat dimuat. Silakan muat ulang.</div></div>`;
+      }
+    })();
   </script>
 </body>
 </html>
