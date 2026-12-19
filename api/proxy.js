@@ -1,7 +1,11 @@
 const ALLOWED_ACTIONS = new Set([
   "getCatalog",
   "createOrder",
-  "getOrderStatus"
+  "getOrderStatus",
+  "getOrders",
+  "updateOrderStatus",
+  "setStoreStatus",
+  "getStoreStatus"
 ]);
 
 const PRESET_PREFIX = {
@@ -33,6 +37,18 @@ export default async function handler(req, res) {
     const payload = (body.payload && typeof body.payload === "object")
       ? { ...body.payload }
       : {};
+
+    const ADMIN_ACTIONS = new Set(["getOrders", "updateOrderStatus", "setStoreStatus"]);
+    if (ADMIN_ACTIONS.has(action)) {
+      const adminPin = process.env.ADMIN_PIN;
+      if (!adminPin) {
+        return res.status(503).json({ ok: false, error: "PIN kasir belum dikonfigurasi" });
+      }
+      if (String(payload.pin || "") !== adminPin) {
+        return res.status(401).json({ ok: false, error: "PIN kasir salah" });
+      }
+      delete payload.pin;
+    }
 
     if (action === "createOrder" && !payload.idPrefix) {
       payload.idPrefix = PRESET_PREFIX[presetId] || "PO";

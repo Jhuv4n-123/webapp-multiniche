@@ -2,7 +2,9 @@
   "presetId": "preorder",
   "meta": {
     "name": "Pre-Order & Hampers",
-    "idPrefix": "PO"
+    "idPrefix": "PO",
+    "theme": "preorder",
+    "qrisImageUrl": ""
   },
   "labels": {
     "catalogTitle": "Daftar Paket PO",

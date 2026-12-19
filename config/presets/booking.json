@@ -1,0 +1,15 @@
+{
+  "presetId": "booking",
+  "meta": {
+    "name": "Jasa & Jadwal",
+    "idPrefix": "BKG",
+    "theme": "booking",
+    "qrisImageUrl": ""
+  },
+  "labels": {
+    "catalogTitle": "Layanan & Jadwal",
+    "catalogSubtitle": "Pilih layanan, lalu tentukan jadwal kunjungan.",
+    "slotLabel": "Tanggal / jadwal",
+    "primaryCta": "Buat Jadwal"
+  }
+}

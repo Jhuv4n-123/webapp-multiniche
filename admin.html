@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasir</title>
+  <style>
+    :root{--bg:#f3f6f5;--surface:#fff;--text:#17211f;--muted:#66736f;--border:#dde6e2;--primary:#087a67;--danger:#b42318}
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,sans-serif}body{margin:0;background:var(--bg);color:var(--text)}
+    .wrap{max-width:980px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+    h1{font-size:22px;margin:0}.btn{border:0;border-radius:10px;padding:9px 12px;background:var(--primary);color:#fff;font-weight:800;cursor:pointer}
+    .btn.secondary{background:#e6ece9;color:var(--text)}.btn.danger{background:var(--danger)}
+    .controls{display:flex;gap:8px;margin-bottom:12px}.controls input{flex:1}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px}
+    input,select{padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text)}
+    .list{display:grid;gap:10px}.order{display:grid;grid-template-columns:1fr auto;gap:12px}
+    .order-meta{color:var(--muted);font-size:13px;line-height:1.55}.order-actions{display:flex;flex-direction:column;gap:7px;min-width:180px}
+    .notice{padding:11px;border-radius:10px;margin:10px 0;display:none}.notice.show{display:block}.notice.err{background:#fee2e2;color:#991b1b}.notice.ok{background:#dcfce7;color:#166534}
+    .overlay{position:fixed;inset:0;background:#17211f66;display:grid;place-items:center;padding:16px}.overlay.hidden{display:none}
+    .pin-card{width:min(360px,100%)}.pin-card h2{margin-top:0}.pin-card input{width:100%;margin:10px 0}.pin-card .btn{width:100%}
+    @media(max-width:640px){.order{grid-template-columns:1fr}.order-actions{min-width:0}.top{align-items:flex-start}.controls{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <div class="overlay" id="pinOverlay">
+    <div class="card pin-card"><h2>Masuk Kasir</h2><p class="order-meta">Masukkan PIN kasir.</p>
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
+      <button class="btn" id="loginBtn">Masuk</button><div class="notice err" id="loginNotice"></div>
+    </div>
+  </div>
+  <div class="wrap" id="app" style="display:none">
+    <div class="top"><h1>Dashboard Kasir</h1><div style="display:flex;gap:8px"><button class="btn secondary" id="storeToggle">Tutup Toko</button><button class="btn" id="downloadBtn">Unduh Laporan</button></div></div>
+    <div class="notice" id="mainNotice"></div>
+    <div class="controls"><input id="searchInput" placeholder="Cari nama, kode, atau WhatsApp"><select id="statusFilter"><option value="">Semua status</option><option>Baru</option><option>Diterima</option><option>Dikerjakan</option><option>Siap</option><option>Selesai</option><option>Dibatalkan</option></select></div>
+    <div class="list" id="orderList"><div class="card order-meta">Memuat pesanan...</div></div>
+  </div>
+  <script>
+    const presetParam=(new URLSearchParams(location.search).get("preset")||localStorage.getItem("shopPreset")||"preorder").toLowerCase();
+    let pin="",orders=[],storeOpen=true;
+    const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    async function proxy(action,payload={}){const r=await fetch("/api/proxy",{method:"POST",headers:{ "Content-Type":"application/json"},body:JSON.stringify({action,presetId:presetParam,payload:{...payload,pin}})});const d=await r.json();if(!r.ok||!d.ok){if(r.status===401){pin="";document.getElementById("pinOverlay").classList.remove("hidden");document.getElementById("app").style.display="none"}throw new Error(d.error||"Permintaan gagal")}return d}
+    function fmtRp(n){return "Rp"+Number(n||0).toLocaleString("id-ID")}
+    function notify(text,ok=true){const n=document.getElementById("mainNotice");n.textContent=text;n.className="notice show "+(ok?"ok":"err")}
+    async function login(){
+      pin=document.getElementById("pinInput").value.trim();const n=document.getElementById("loginNotice");n.className="notice";n.textContent="";
+      try{await loadOrders();document.getElementById("pinOverlay").classList.add("hidden");document.getElementById("app").style.display="block"}catch(e){n.className="notice show err";n.textContent=e.message}
+    }
+    async function loadOrders(){
+      const d=await proxy("getOrders");orders=Array.isArray(d.orders)?d.orders:[];if(typeof d.storeOpen==="boolean")storeOpen=d.storeOpen;
+      document.getElementById("storeToggle").textContent=storeOpen?"Tutup Toko":"Buka Toko";document.getElementById("storeToggle").className="btn "+(storeOpen?"danger":"");
+      renderOrders();
+    }
+    function renderOrders(){
+      const q=document.getElementById("searchInput").value.toLowerCase(),status=document.getElementById("statusFilter").value;
+      const filtered=orders.filter(o=>(!status||o.status===status)&&(!q||`${o.orderId} ${o.customerName} ${o.customerPhone}`.toLowerCase().includes(q)));
+      const list=document.getElementById("orderList");
+      if(!filtered.length){list.innerHTML='<div class="card order-meta">Tidak ada pesanan.</div>';return}
+      list.innerHTML="";
+      filtered.forEach(o=>{
+        const card=document.createElement("div");card.className="card order";
+        card.innerHTML=`<div><div class="title">${esc(o.orderId||"-")} · ${esc(o.status||"Baru")}</div><div class="order-meta"><b>${esc(o.customerName||"-")}</b><br>${esc(o.customerPhone||"-")}<br>${esc(o.itemsSummary||"-")}<br><b>${fmtRp(o.totalAmount)}</b><br>${esc(o.slotOrSchedule||"-")}</div></div><div class="order-actions"><select data-status><option>Baru</option><option>Diterima</option><option>Dikerjakan</option><option>Siap</option><option>Selesai</option><option>Dibatalkan</option></select><button class="btn" data-update>Ubah Status</button><button class="btn secondary" data-wa>Kirim WhatsApp</button></div>`;
+        card.querySelector("[data-status]").value=o.status||"Baru";
+        card.querySelector("[data-update]").onclick=async()=>{try{await proxy("updateOrderStatus",{orderId:o.orderId,status:card.querySelector("[data-status]").value});await loadOrders();notify("Status pesanan diperbarui.")}catch(e){notify(e.message,false)}};
+        card.querySelector("[data-wa]").onclick=()=>{const phone=String(o.customerPhone||"").replace(/\D/g,"").replace(/^0/,"62");const text=encodeURIComponent(`Halo ${o.customerName||""}, pesanan ${o.orderId||""} berstatus ${o.status||"Baru"}.`);open(phone?`https://wa.me/${phone}?text=${text}`:"https://wa.me/?text="+text,"_blank","noopener")};
+        list.appendChild(card);
+      })
+    }
+    document.getElementById("loginBtn").onclick=login;
+    document.getElementById("pinInput").onkeydown=e=>{if(e.key==="Enter")login()};
+    document.getElementById("searchInput").oninput=renderOrders;
+    document.getElementById("statusFilter").onchange=renderOrders;
+    document.getElementById("storeToggle").onclick=async()=>{try{const d=await proxy("setStoreStatus",{storeOpen:!storeOpen});storeOpen=d.storeOpen!==false;document.getElementById("storeToggle").textContent=storeOpen?"Tutup Toko":"Buka Toko";notify(storeOpen?"Toko dibuka.":"Toko ditutup.")}catch(e){notify(e.message,false)}};
+    document.getElementById("downloadBtn").onclick=()=>{
+      const rows=[["Kode","Nama","WhatsApp","Item","Total","Jadwal","Status"]];
+      orders.forEach(o=>rows.push([o.orderId,o.customerName,o.customerPhone,o.itemsSummary,o.totalAmount,o.slotOrSchedule,o.status]));
+      const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+      const url=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=`laporan-pesanan-${presetParam}.csv`;a.click();URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>

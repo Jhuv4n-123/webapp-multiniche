@@ -1,0 +1,15 @@
+{
+  "presetId": "fnb",
+  "meta": {
+    "name": "Makanan & Minuman",
+    "idPrefix": "FNB",
+    "theme": "fnb",
+    "qrisImageUrl": ""
+  },
+  "labels": {
+    "catalogTitle": "Menu Makanan & Minuman",
+    "catalogSubtitle": "Pesan cepat, ambil mudah.",
+    "slotLabel": "Catatan pesanan",
+    "primaryCta": "Pesan Sekarang"
+  }
+}
