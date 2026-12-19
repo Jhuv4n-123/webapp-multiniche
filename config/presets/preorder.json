@@ -1,0 +1,12 @@
+{
+  "presetId": "preorder",
+  "meta": {
+    "name": "Pre-Order & Hampers",
+    "idPrefix": "PO"
+  },
+  "labels": {
+    "catalogTitle": "Daftar Paket PO",
+    "slotLabel": "Catatan / Jadwal Ambil",
+    "primaryCta": "Kirim Pesanan"
+  }
+}
